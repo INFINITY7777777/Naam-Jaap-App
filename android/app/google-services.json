@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "623041900140",
+    "project_id": "sanskrit-shlok-app",
+    "storage_bucket": "sanskrit-shlok-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:623041900140:android:5ab9ec367321bee924f249",
+        "android_client_info": {
+          "package_name": "com.example.int_project"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC77Sg-H9YLgX8uq8PO09Rm26M0ZX973eA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
