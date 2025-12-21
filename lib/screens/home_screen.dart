@@ -5,6 +5,10 @@ import '../providers/chanting_provider.dart';
 import '../models/mantra.dart'; 
 import 'chanting_screen.dart';
 
+// --- FIX 1: ADD THIS IMPORT ---
+// We need to tell the file where LoginScreen is located.
+import 'auth/login_screen.dart'; 
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -22,15 +26,13 @@ class _HomeScreenState extends State<HomeScreen> {
     _loadUser();
   }
 
-  // FORCE RELOAD: This ensures we get the latest name from Firebase
   Future<void> _loadUser() async {
     user = FirebaseAuth.instance.currentUser;
     if (user != null) {
-      await user!.reload(); // Ask Firebase for the latest data
-      user = FirebaseAuth.instance.currentUser; // Update local user
+      await user!.reload(); 
+      user = FirebaseAuth.instance.currentUser; 
       if (mounted) {
         setState(() {
-          // STRICT LOGIC: Only use the Display Name. Do not use Email.
           if (user?.displayName != null && user!.displayName!.isNotEmpty) {
             displayName = user!.displayName!;
           }
@@ -41,7 +43,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Re-check just in case state changed
     final photoUrl = user?.photoURL;
 
     return Scaffold(
@@ -56,7 +57,6 @@ class _HomeScreenState extends State<HomeScreen> {
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white, width: 2), 
               boxShadow: [
-                 // ignore: deprecated_member_use
                  BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 5)
               ]
             ),
@@ -64,7 +64,7 @@ class _HomeScreenState extends State<HomeScreen> {
               backgroundColor: Colors.white,
               backgroundImage: photoUrl != null ? NetworkImage(photoUrl) : null,
               child: photoUrl == null 
-                  ? Text(displayName[0].toUpperCase(), 
+                  ? Text(displayName.isNotEmpty ? displayName[0].toUpperCase() : "D", 
                       style: const TextStyle(color: Colors.deepOrange, fontWeight: FontWeight.bold)) 
                   : null,
             ),
@@ -96,6 +96,14 @@ class _HomeScreenState extends State<HomeScreen> {
             child: ElevatedButton.icon(
               onPressed: () async {
                 await FirebaseAuth.instance.signOut();
+                
+                if (!context.mounted) return;
+
+                // --- FIX 2: REMOVE 'const' & ENSURE IMPORT EXISTS ---
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (context) => const LoginScreen()), 
+                  (route) => false,
+                );
               },
               icon: const Icon(Icons.logout, size: 18),
               label: const Text("Logout"),

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-// USE THIS EXACT IMPORT LINE:
-import 'package:int_project/providers/auth_provider.dart';
+// Ensure this path is correct for your project structure
+import '../../providers/auth_provider.dart'; 
 import '../../widgets/custom_textfield.dart';
+import '../home_screen.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -50,20 +51,40 @@ class _SignupScreenState extends State<SignupScreen> {
             ElevatedButton(
               onPressed: authProvider.isLoading
                   ? null
-                  : () {
-                      authProvider.signup(
+                  : () async {
+                      // 1. Validate inputs first
+                      if (_nameController.text.isEmpty || 
+                          _emailController.text.isEmpty || 
+                          _passController.text.isEmpty) {
+                         ScaffoldMessenger.of(context).showSnackBar(
+                           const SnackBar(content: Text("Please fill in all fields")),
+                         );
+                         return;
+                      }
+
+                      // 2. Call Signup and CAPTURE the result (true/false)
+                      bool isSuccess = await authProvider.signup(
                         _nameController.text.trim(),
                         _emailController.text.trim(),
                         _passController.text.trim(),
                         context,
                       );
+
+                      // 3. ONLY redirect if signup was successful
+                      if (isSuccess) {
+                        if (!context.mounted) return;
+                        
+                        Navigator.of(context).pushReplacement(
+                          MaterialPageRoute(builder: (context) => const HomeScreen()),
+                        );
+                      }
                     },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.deepOrange,
                 padding: const EdgeInsets.symmetric(vertical: 16),
               ),
               child: authProvider.isLoading
-                  ? const CircularProgressIndicator(color: Colors.white)
+                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                   : const Text("REGISTER", style: TextStyle(color: Colors.white)),
             ),
           ],
