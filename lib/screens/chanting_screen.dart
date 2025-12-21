@@ -2,179 +2,236 @@
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:confetti/confetti.dart';
+import 'dart:math';
 import '../providers/chanting_provider.dart';
 
-class ChantingScreen extends StatelessWidget {
+class ChantingScreen extends StatefulWidget {
   const ChantingScreen({super.key});
 
   @override
+  State<ChantingScreen> createState() => _ChantingScreenState();
+}
+
+class _ChantingScreenState extends State<ChantingScreen> {
+  late ConfettiController _confettiController;
+
+  @override
+  void initState() {
+    super.initState();
+    // Initialize confetti for celebration
+    _confettiController = ConfettiController(duration: const Duration(seconds: 3));
+  }
+
+  @override
+  void dispose() {
+    _confettiController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final chantingProvider = Provider.of<ChantingProvider>(context);
-    final mantra = chantingProvider.currentMantra;
+    return Consumer<ChantingProvider>(
+      builder: (context, provider, child) {
+        // Safe check: If no mantra is selected, show loader
+        if (provider.currentMantra == null) {
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        }
 
-    // Safety check if mantra is missing
-    if (mantra == null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text("Error")),
-        body: const Center(child: Text("No Mantra Selected")),
-      );
-    }
-
-    // Get the list of buttons (syllables)
-   // NEW LINE:
-final buttons = chantingProvider.currentButtons;
-
-    return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
-        ),
-      ),
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFFFF9800), Color(0xFFFFE0B2)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              // --- 1. COUNTER ---
-              Container(
-                margin: const EdgeInsets.only(top: 10),
-                width: 120,
-                height: 120,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white.withOpacity(0.5), width: 4),
-                  boxShadow: [
-                     BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 10)
-                  ],
+        return Stack(
+          alignment: Alignment.topCenter,
+          children: [
+            Scaffold(
+              backgroundColor: Colors.orange.shade50,
+              appBar: AppBar(
+                backgroundColor: Colors.transparent,
+                elevation: 0,
+                leading: IconButton(
+                  icon: const Icon(Icons.arrow_back, color: Colors.black),
+                  onPressed: () => Navigator.pop(context),
                 ),
-                child: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text("${chantingProvider.chantCount}", 
-                        style: const TextStyle(fontSize: 36, fontWeight: FontWeight.bold, color: Colors.white)),
-                      const Text("/ 108", style: TextStyle(color: Colors.white70)),
-                    ],
-                  ),
+                title: Text(
+                  "Count: ${provider.count} / 108",
+                  style: const TextStyle(color: Colors.deepOrange, fontWeight: FontWeight.bold),
                 ),
+                centerTitle: true,
               ),
-
-              const SizedBox(height: 20),
-
-              // --- 2. TEXT DISPLAY AREA ---
-              Expanded(
-                flex: 2,
-                child: Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.symmetric(horizontal: 20),
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.9),
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 10, offset: const Offset(0, 4))
-                    ]
-                  ),
-                  child: SingleChildScrollView(
-                    child: Column(
-                      children: [
-                        const Text("CHANT THIS MANTRA:", 
-                          style: TextStyle(fontSize: 12, letterSpacing: 1.5, color: Colors.grey)),
-                        const SizedBox(height: 10),
-                        
-                        // Target Text (Gray)
-                        Text(
-                          mantra.fullText,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 18, color: Colors.grey[400]),
-                        ),
-                        const Divider(height: 30),
-                        
-                        // User Typed Text (Orange & Big)
-                        Text(
-                          chantingProvider.typedCharacters.isEmpty 
-                            ? "Tap buttons below..." 
-                            : chantingProvider.displayString, // USES NEW LOGIC
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 28, 
-                            color: Colors.deepOrange, 
-                            fontWeight: FontWeight.bold,
-                            height: 1.3
-                          ),
-                        ),
-                      ],
+              body: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 10.0),
+                child: Column(
+                  children: [
+                    // 1. PROGRESS BAR
+                    LinearProgressIndicator(
+                      value: provider.count / 108,
+                      backgroundColor: Colors.orange.shade100,
+                      color: Colors.deepOrange,
+                      minHeight: 10,
+                      borderRadius: BorderRadius.circular(5),
                     ),
-                  ),
-                ),
-              ),
+                    const SizedBox(height: 20),
 
-              const SizedBox(height: 20),
-              
-              const Text("Tap the next Akshar:", style: TextStyle(color: Colors.white70)),
-              const SizedBox(height: 10),
-
-              // --- 3. SCROLLABLE BUTTONS AREA ---
-              Expanded(
-                flex: 1, // Takes remaining space
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    child: Wrap(
-                      alignment: WrapAlignment.center,
-                      spacing: 8.0, // Horizontal gap
-                      runSpacing: 8.0, // Vertical gap
-                      children: buttons.map((syllable) {
-                        return Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            onTap: () {
-                              chantingProvider.inputCharacter(syllable);
-                            },
-                            borderRadius: BorderRadius.circular(12),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                              decoration: BoxDecoration(
-                                color: Colors.orange.shade50,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: Colors.orange.shade100),
-                                boxShadow: [
-                                  BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 2, offset: const Offset(0, 2))
-                                ]
-                              ),
-                              // Smaller Font for Buttons
-                              child: Text(
-                                syllable, 
-                                style: const TextStyle(
-                                  fontSize: 18, 
-                                  fontWeight: FontWeight.bold, 
-                                  color: Colors.deepOrange
-                                ),
-                              ),
+                    // --- 2. FULL MANTRA DISPLAY (Read/Chant this) ---
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.shade100.withOpacity(0.5),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.orange.withOpacity(0.5)),
+                      ),
+                      child: Column(
+                        children: [
+                          const Text(
+                            "Chant this Mantra:",
+                            style: TextStyle(color: Colors.deepOrange, fontSize: 12, fontWeight: FontWeight.bold),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            provider.currentMantra?.fullText ?? "",
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 20, 
+                              color: Colors.black87, 
+                              height: 1.4,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                        );
-                      }).toList(),
+                        ],
+                      ),
                     ),
-                  ),
+                    
+                    const SizedBox(height: 20),
+
+                    // --- 3. PUZZLE PROGRESS (Your Input) ---
+                    Expanded(
+                      flex: 2,
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(15),
+                          boxShadow: [
+                            BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10)
+                          ],
+                        ),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            children: [
+                              const Text("Form the Mantra below:", style: TextStyle(color: Colors.grey)),
+                              const SizedBox(height: 10),
+                              Text(
+                                provider.displayString.isEmpty ? "..." : provider.displayString,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    // --- 4. PUZZLE BUTTONS (Tap these) ---
+                    if (provider.count < 108)
+                      Expanded(
+                        flex: 3, // Give space for buttons
+                        child: SingleChildScrollView(
+                          child: Wrap(
+                            spacing: 12,
+                            runSpacing: 12,
+                            alignment: WrapAlignment.center,
+                            children: provider.currentButtons.map((word) {
+                              return ElevatedButton(
+                                onPressed: () {
+                                  // A. Send Input to Provider
+                                  provider.inputCharacter(word);
+
+                                  // B. Check if this input finished the 108th chant
+                                  if (provider.count == 108) {
+                                    _confettiController.play();
+                                    _showCompletionDialog(context, provider);
+                                  }
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.deepOrange,
+                                  foregroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(30),
+                                  ),
+                                ),
+                                child: Text(
+                                  word,
+                                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                      )
+                    else
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 50.0),
+                        child: Text(
+                          "Sadhana Complete 🙏",
+                          style: TextStyle(fontSize: 24, color: Colors.green, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 20),
-            ],
-          ),
+            ),
+
+            // --- 5. CONFETTI OVERLAY ---
+            ConfettiWidget(
+              confettiController: _confettiController,
+              blastDirection: pi / 2, // Down
+              maxBlastForce: 5,
+              minBlastForce: 2,
+              emissionFrequency: 0.05,
+              numberOfParticles: 20,
+              gravity: 0.3,
+              colors: const [Colors.green, Colors.blue, Colors.pink, Colors.orange],
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showCompletionDialog(BuildContext context, ChantingProvider provider) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Column(
+          children: [
+            Icon(Icons.check_circle, color: Colors.green, size: 60),
+            SizedBox(height: 10),
+            Text("Sadhana Complete!", style: TextStyle(fontWeight: FontWeight.bold)),
+          ],
         ),
+        content: const Text(
+          "You have successfully completed 108 mantras.\nMay this bring you peace.",
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              provider.reset();
+              Navigator.of(ctx).pop(); // Close Dialog
+              Navigator.of(context).pop(); // Go back to Home
+            },
+            child: const Text("Finish", style: TextStyle(color: Colors.deepOrange)),
+          )
+        ],
       ),
     );
   }

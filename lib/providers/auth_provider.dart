@@ -1,54 +1,70 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class AuthProvider with ChangeNotifier {
-  bool _isAuthenticated = false;
+  final FirebaseAuth _auth = FirebaseAuth.instance;
   bool _isLoading = false;
 
-  bool get isAuthenticated => _isAuthenticated;
   bool get isLoading => _isLoading;
 
-  // Simulate a Login process
-  Future<bool> login(String email, String password) async {
-    _isLoading = true;
-    notifyListeners(); // Tells UI to show a loading spinner
-
-    // SIMULATING NETWORK DELAY (Remove this when adding Firebase)
-    await Future.delayed(const Duration(seconds: 2));
-
-    // Simple validation logic (Replace with Firebase later)
-    if (email.isNotEmpty && password.length >= 6) {
-      _isAuthenticated = true;
-      _isLoading = false;
-      notifyListeners();
-      return true; // Success
-    } else {
-      _isLoading = false;
-      notifyListeners();
-      return false; // Failed
-    }
-  }
-
-  // Simulate a Signup process
-  Future<bool> signup(String name, String email, String password) async {
+  // Real Firebase Login
+  Future<void> login(String email, String password, BuildContext context) async {
     _isLoading = true;
     notifyListeners();
 
-    await Future.delayed(const Duration(seconds: 2));
-
-    if (email.isNotEmpty && password.length >= 6 && name.isNotEmpty) {
-      _isAuthenticated = true;
+    try {
+      await _auth.signInWithEmailAndPassword(email: email, password: password);
+      // We do NOT navigate here manually anymore. 
+      // main.dart listening to the stream will handle it automatically.
       _isLoading = false;
       notifyListeners();
-      return true;
-    } else {
+    } on FirebaseAuthException catch (e) {
       _isLoading = false;
       notifyListeners();
-      return false;
+      if (!context.mounted) return;
+      // Show error message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message ?? "Login Failed")),
+      );
     }
   }
 
-  void logout() {
-    _isAuthenticated = false;
+  // Real Firebase Signup
+ Future<void> signup(String name, String email, String password, BuildContext context) async {
+  _isLoading = true;
+  notifyListeners();
+
+  try {
+    // 1. Create User
+    UserCredential cred = await _auth.createUserWithEmailAndPassword(
+      email: email, 
+      password: password
+    );
+
+    // 2. Set Name
+    if (cred.user != null) {
+      await cred.user!.updateDisplayName(name);
+      
+      // 3. FORCE REFRESH (Crucial Step)
+      // This makes sure Firebase knows the name before we move to the next screen
+      await cred.user!.reload(); 
+    }
+
+    _isLoading = false;
+    notifyListeners();
+  } on FirebaseAuthException catch (e) {
+    _isLoading = false;
+    notifyListeners();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(e.message ?? "Signup Failed")),
+    );
+  }
+}
+
+  // Logout
+  Future<void> logout() async {
+    await _auth.signOut();
     notifyListeners();
   }
 }

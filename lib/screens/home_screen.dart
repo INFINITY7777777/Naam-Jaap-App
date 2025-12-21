@@ -2,25 +2,53 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
 import '../providers/chanting_provider.dart';
-import '../models/mantra.dart'; // Ensure you have this imported if Mantra is in a separate file
+import '../models/mantra.dart'; 
 import 'chanting_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  User? user;
+  String displayName = "Devotee";
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUser();
+  }
+
+  // FORCE RELOAD: This ensures we get the latest name from Firebase
+  Future<void> _loadUser() async {
+    user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      await user!.reload(); // Ask Firebase for the latest data
+      user = FirebaseAuth.instance.currentUser; // Update local user
+      if (mounted) {
+        setState(() {
+          // STRICT LOGIC: Only use the Display Name. Do not use Email.
+          if (user?.displayName != null && user!.displayName!.isNotEmpty) {
+            displayName = user!.displayName!;
+          }
+        });
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // 1. Get the current user from Firebase
-    final user = FirebaseAuth.instance.currentUser;
+    // Re-check just in case state changed
     final photoUrl = user?.photoURL;
-    final displayName = user?.displayName ?? "Devotee";
 
     return Scaffold(
       extendBodyBehindAppBar: true, 
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        // --- 2. USER PROFILE PICTURE AS LOGO ---
         leading: Padding(
           padding: const EdgeInsets.only(left: 16.0, top: 8, bottom: 8),
           child: Container(
@@ -28,15 +56,15 @@ class HomeScreen extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white, width: 2), 
               boxShadow: [
-                 BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 5)
+                 // ignore: deprecated_member_use
+                 BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 5)
               ]
             ),
             child: CircleAvatar(
               backgroundColor: Colors.white,
-              // If photo exists, show it. Otherwise, show Initials
               backgroundImage: photoUrl != null ? NetworkImage(photoUrl) : null,
               child: photoUrl == null 
-                  ? Text(displayName.isNotEmpty ? displayName[0].toUpperCase() : "D", 
+                  ? Text(displayName[0].toUpperCase(), 
                       style: const TextStyle(color: Colors.deepOrange, fontWeight: FontWeight.bold)) 
                   : null,
             ),
@@ -54,7 +82,7 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
             Text(
-              "Welcome, ${displayName.split(' ')[0]}", // First name only
+              "Welcome, $displayName", 
               style: const TextStyle(
                 color: Colors.white70, 
                 fontSize: 12,
@@ -66,19 +94,19 @@ class HomeScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(right: 16.0),
             child: ElevatedButton.icon(
-              onPressed: () {
-                // Navigate to a reading screen or settings
+              onPressed: () async {
+                await FirebaseAuth.instance.signOut();
               },
-              icon: const Icon(Icons.menu_book, size: 18),
-              label: const Text("Read"),
+              icon: const Icon(Icons.logout, size: 18),
+              label: const Text("Logout"),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.white,
-                foregroundColor: Colors.deepOrange,
+                foregroundColor: Colors.redAccent,
                 elevation: 2,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20)
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0)
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0)
               ),
             ),
           )
@@ -91,9 +119,9 @@ class HomeScreen extends StatelessWidget {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Color(0xFFFF9800), // Deep Orange
-              Color(0xFFFFCC80), // Light Orange
-              Color(0xFFFFF3E0), // Cream
+              Color(0xFFFF9800), 
+              Color(0xFFFFCC80), 
+              Color(0xFFFFF3E0), 
             ],
           ),
         ),
@@ -104,12 +132,9 @@ class HomeScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 10),
-                
-                // --- CATEGORY: VEDIC MANTRAS ---
                 const Text("Vedic Mantras", 
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white, shadows: [Shadow(color: Colors.black12, blurRadius: 2, offset: Offset(0,1))])),
                 const SizedBox(height: 16),
-
                 _buildMantraCard(
                   context, 
                   title: "Gayatri Mantra",
@@ -118,9 +143,7 @@ class HomeScreen extends StatelessWidget {
                   fullText: "ॐ भूर्भुवः स्वः तत्सवितुर्वरेण्यं भर्गो देवस्य धीमहि धियो यो नः प्रचोदयात्",
                   mantraId: "gayatri",
                 ),
-
                 const SizedBox(height: 16),
-
                 _buildMantraCard(
                   context, 
                   title: "Shanti Mantra",
@@ -129,14 +152,10 @@ class HomeScreen extends StatelessWidget {
                   fullText: "ॐ असतो मा सद्गमय । तमसो मा ज्योतिर्गमय । मृत्योर्मा अमृतं गमय । ॐ शान्तिः शान्तिः शान्तिः ॥",
                   mantraId: "shanti",
                 ),
-
                 const SizedBox(height: 24),
-
-                // --- CATEGORY: KRISHNA MANTRAS ---
                 const Text("Krishna Mantras", 
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white, shadows: [Shadow(color: Colors.black12, blurRadius: 2, offset: Offset(0,1))])),
                 const SizedBox(height: 16),
-
                 _buildMantraCard(
                   context, 
                   title: "Hare Krishna",
@@ -173,17 +192,13 @@ class HomeScreen extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: () {
-            // FIXED: Create a Mantra object first
             final newMantra = Mantra(
               id: mantraId,
               title: title,
               fullText: fullText,
             );
-
-            // Pass the OBJECT to the provider
             final provider = Provider.of<ChantingProvider>(context, listen: false);
             provider.setMantra(newMantra);
-            
             Navigator.push(
               context,
               MaterialPageRoute(builder: (context) => const ChantingScreen()),

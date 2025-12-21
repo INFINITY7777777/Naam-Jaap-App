@@ -1,10 +1,8 @@
-// ignore_for_file: use_build_context_synchronously
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../providers/auth_provider.dart';
+// USE THIS EXACT IMPORT LINE:
+import 'package:int_project/providers/auth_provider.dart';
 import '../../widgets/custom_textfield.dart';
-import '../home_screen.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -52,23 +50,13 @@ class _SignupScreenState extends State<SignupScreen> {
             ElevatedButton(
               onPressed: authProvider.isLoading
                   ? null
-                  : () async {
-                      bool success = await authProvider.signup(
-                        _nameController.text,
-                        _emailController.text,
-                        _passController.text,
+                  : () {
+                      authProvider.signup(
+                        _nameController.text.trim(),
+                        _emailController.text.trim(),
+                        _passController.text.trim(),
+                        context,
                       );
-                      if (success) {
-                         if (!mounted) return;
-                        Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(builder: (_) => HomeScreen()),
-                        );
-                      } else {
-                         if (!mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text("Signup Failed!")));
-                      }
                     },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.deepOrange,

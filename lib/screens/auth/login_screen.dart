@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../providers/auth_provider.dart';
-import '../../widgets/custom_textfield.dart';
-import '../home_screen.dart';
+// USE THIS EXACT IMPORT LINE:
+import 'package:int_project/providers/auth_provider.dart'; 
+import '../../widgets/custom_textfield.dart'; // Adjust if needed, or use package:int_project/...
 import 'signup_screen.dart';
+
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -46,30 +47,16 @@ class _LoginScreenState extends State<LoginScreen> {
                 controller: _passController),
             const SizedBox(height: 20),
             
-            // Login Button with Loading State
             ElevatedButton(
               onPressed: authProvider.isLoading
                   ? null
-                  : () async {
-                      bool success = await authProvider.login(
-                        _emailController.text,
-                        _passController.text,
+                  : () {
+                      // Call the provider. Navigation happens automatically on success.
+                      authProvider.login(
+                        _emailController.text.trim(),
+                        _passController.text.trim(),
+                        context,
                       );
-                      if (success) {
-                        // Navigate to Home on success
-                         if (!mounted) return;
-                        Navigator.pushReplacement(
-                          // ignore: use_build_context_synchronously
-                          context,
-                          MaterialPageRoute(builder: (_) => HomeScreen()),
-                        );
-                      } else {
-                        // Show Error
-                         if (!mounted) return;
-                        // ignore: use_build_context_synchronously
-                        ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text("Login Failed! Check details.")));
-                      }
                     },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.deepOrange,
