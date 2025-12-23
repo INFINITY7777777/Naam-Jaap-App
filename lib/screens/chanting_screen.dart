@@ -70,7 +70,7 @@ class _ChantingScreenState extends State<ChantingScreen> {
                     ),
                     const SizedBox(height: 20),
 
-                    // --- 2. FULL MANTRA DISPLAY (Read/Chant this) ---
+                    // --- 2. FULL MANTRA DISPLAY (Reference) ---
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
@@ -102,7 +102,7 @@ class _ChantingScreenState extends State<ChantingScreen> {
                     
                     const SizedBox(height: 20),
 
-                    // --- 3. PUZZLE PROGRESS (Your Input) ---
+                    // --- 3. TYPING AREA + BACKSPACE ---
                     Expanded(
                       flex: 2,
                       child: Container(
@@ -115,32 +115,53 @@ class _ChantingScreenState extends State<ChantingScreen> {
                             BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10)
                           ],
                         ),
-                        child: SingleChildScrollView(
-                          child: Column(
-                            children: [
-                              const Text("Form the Mantra below:", style: TextStyle(color: Colors.grey)),
-                              const SizedBox(height: 10),
-                              Text(
-                                provider.displayString.isEmpty ? "..." : provider.displayString,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.black87,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Text("Form the Mantra below:", style: TextStyle(color: Colors.grey)),
+                            const SizedBox(height: 10),
+                            
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                // The Text You Are Forming
+                                Flexible(
+                                  child: Text(
+                                    provider.displayString.isEmpty ? "..." : provider.displayString,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.black87,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
+                                
+                                // Backspace Button (Only visible when typing)
+                                if (provider.displayString.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(left: 8.0),
+                                    child: IconButton(
+                                      icon: const Icon(Icons.backspace_outlined, color: Colors.redAccent),
+                                      onPressed: () {
+                                        provider.backspace();
+                                      },
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
                     ),
 
                     const SizedBox(height: 20),
 
-                    // --- 4. PUZZLE BUTTONS (Tap these) ---
+                    // --- 4. KEYBOARD BUTTONS (Unique Words) ---
                     if (provider.count < 108)
                       Expanded(
-                        flex: 3, // Give space for buttons
+                        flex: 3, 
                         child: SingleChildScrollView(
                           child: Wrap(
                             spacing: 12,
@@ -149,10 +170,10 @@ class _ChantingScreenState extends State<ChantingScreen> {
                             children: provider.currentButtons.map((word) {
                               return ElevatedButton(
                                 onPressed: () {
-                                  // A. Send Input to Provider
+                                  // A. Send Input
                                   provider.inputCharacter(word);
 
-                                  // B. Check if this input finished the 108th chant
+                                  // B. Check for 108 Completion
                                   if (provider.count == 108) {
                                     _confettiController.play();
                                     _showCompletionDialog(context, provider);
@@ -162,6 +183,7 @@ class _ChantingScreenState extends State<ChantingScreen> {
                                   backgroundColor: Colors.deepOrange,
                                   foregroundColor: Colors.white,
                                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                                  elevation: 3,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(30),
                                   ),

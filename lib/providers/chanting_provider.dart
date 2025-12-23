@@ -1,119 +1,99 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'; 
+// import 'dart:math'; // Required for shuffling
 import '../models/mantra.dart';
 
 class ChantingProvider with ChangeNotifier {
   Mantra? _currentMantra;
-  List<String> _typedCharacters = [];
   
-  // --- DEVELOPER CHEAT: Keep this at 107 to test the confetti quickly ---
-  // Change to 0 for the real app.
+  // We now track a list of WORDS, not just characters
+  List<String> _userSequence = []; 
+  
+  // The correct full sequence of words for the current mantra
+  List<String> _targetSequence = [];
+
+  // The unique buttons to display (The "Keyboard")
+  List<String> _uniqueButtons = [];
+
   int _chantCount = 0; 
-  
-  List<String> _shuffledButtons = [];
 
   Mantra? get currentMantra => _currentMantra;
-  List<String> get typedCharacters => _typedCharacters;
-
-  // --- 1. COMPATIBILITY FIX ---
-  // The UI we built earlier looks for "count", so we add this alias.
+  
+  // Compatibility getters
   int get count => _chantCount; 
-  int get chantCount => _chantCount; // Keep your original getter too
+  int get chantCount => _chantCount; 
 
-  List<String> get currentButtons {
-    if (_shuffledButtons.isEmpty && _currentMantra != null) {
-      _generateButtons(shuffle: true);
-    }
-    return _shuffledButtons;
-  }
+  // Return the unique list of buttons (Keyboard)
+  List<String> get currentButtons => _uniqueButtons;
 
-  String get displayString {
-    if (_currentMantra == null) return "";
-    
-    String rawInput = _typedCharacters.join();
-    String fullTarget = _currentMantra!.fullText;
-    
-    StringBuffer buffer = StringBuffer();
-    int inputIdx = 0;
-
-    for (int i = 0; i < fullTarget.length; i++) {
-      if (inputIdx >= rawInput.length) break;
-
-      if (fullTarget[i] == ' ' || fullTarget[i] == '\n') {
-        buffer.write(' '); 
-      } else {
-        buffer.write(rawInput[inputIdx]);
-        inputIdx++;
-      }
-    }
-    return buffer.toString();
-  }
+  // Display the sentence formed so far by joining words with spaces
+  String get displayString => _userSequence.join(" ");
 
   void setMantra(Mantra mantra) {
     _currentMantra = mantra;
-    _typedCharacters = [];
-    _chantCount = 0; // --- CHEAT: Start at 107 to test ---
-    _generateButtons(shuffle: true);
+    _chantCount = 0;
+    
+    // 1. Split full text into words
+    _targetSequence = mantra.fullText.split(' ').where((w) => w.isNotEmpty).toList();
+    
+    // 2. Create Unique Buttons and Shuffle IMMEDIATELY
+    _uniqueButtons = _targetSequence.toSet().toList()..shuffle();
+    
+    _userSequence = []; 
     notifyListeners();
   }
 
-  // --- 2. RESET FUNCTION ---
-  // Added this so the "Finish" button in the popup works
   void reset() {
     _chantCount = 0;
-    _typedCharacters = [];
-    _generateButtons(shuffle: true);
+    _userSequence = [];
+    _uniqueButtons.shuffle(); 
     notifyListeners();
   }
 
-  void inputCharacter(String input) {
+  void inputCharacter(String word) {
     if (_currentMantra == null) return;
-    
-    // If we already hit 108, stop accepting inputs
     if (_chantCount >= 108) return; 
 
-    String cleanTarget = _currentMantra!.fullText.replaceAll(RegExp(r'\s+'), '');
-    String currentInput = _typedCharacters.join();
-    String proposedInput = currentInput + input;
+    // 1. Add the clicked word to the sequence
+    _userSequence.add(word);
 
-    // Check if the input matches the start of the mantra
-    if (cleanTarget.startsWith(proposedInput)) {
-      _typedCharacters.add(input);
-      HapticFeedback.lightImpact(); 
-      
-      // Check for Completion of one full Mantra
-      if (proposedInput.length == cleanTarget.length) {
+    // 2. Validate: Is the sentence correct so far?
+    String formedSentence = _userSequence.join(" ");
+    
+    String expectedSentence = "";
+    if (_userSequence.length <= _targetSequence.length) {
+      expectedSentence = _targetSequence.sublist(0, _userSequence.length).join(" ");
+    }
+
+    if (formedSentence == expectedSentence) {
+      // --- CORRECT WORD ---
+      HapticFeedback.lightImpact();
+
+      // 3. Check for Full Completion of the Mantra
+      if (_userSequence.length == _targetSequence.length) {
         _chantCount++;
-        _typedCharacters = []; 
+        _userSequence = []; // Clear the text for the next round
+        HapticFeedback.mediumImpact();
         
-        HapticFeedback.mediumImpact(); 
-        
-        // --- 3. STOP AT 108 ---
-        // Only shuffle for the NEXT round if we haven't reached 108 yet.
+        // --- NEW CHANGE: SHUFFLE EVERY TIME ---
+        // As long as we haven't reached 108, shuffle the buttons
         if (_chantCount < 108) {
-           _generateButtons(shuffle: true);
-        } else {
-           // We hit 108! 
-           // We do NOT generate new buttons.
-           // This leaves the screen static so the Confetti can play.
-           _shuffledButtons = []; // Clear buttons to make screen clean (optional)
+          _uniqueButtons.shuffle();
         }
       }
-      notifyListeners();
     } else {
-       HapticFeedback.heavyImpact();
+      // --- WRONG WORD ---
+      HapticFeedback.heavyImpact();
+      _userSequence.removeLast(); // Auto-remove wrong word
     }
+    
+    notifyListeners();
   }
 
-  void _generateButtons({bool shuffle = false}) {
-    if (_currentMantra == null) return;
-
-    List<String> buttons = _currentMantra!.fullText.split(' ').where((s) => s.isNotEmpty).toList();
-
-    if (shuffle) {
-      buttons.shuffle();
+  void backspace() {
+    if (_userSequence.isNotEmpty) {
+      _userSequence.removeLast();
+      notifyListeners();
     }
-
-    _shuffledButtons = buttons;
   }
 }

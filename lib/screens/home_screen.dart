@@ -57,6 +57,7 @@ class _HomeScreenState extends State<HomeScreen> {
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white, width: 2), 
               boxShadow: [
+                 // ignore: deprecated_member_use
                  BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 5)
               ]
             ),
@@ -171,6 +172,15 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon: Icons.music_note,
                   fullText: "हरे कृष्ण हरे कृष्ण कृष्ण कृष्ण हरे हरे हरे राम हरे राम राम राम हरे हरे",
                   mantraId: "hare_krishna",
+                ),
+                const SizedBox(height: 16),
+                _buildMantraCard(
+                  context, 
+                  title: "Radhe Radhe",
+                  subtitle: "Radhe Radhe Govinda...",
+                  icon: Icons.favorite_rounded, // Heart icon represents Bhakti
+                  fullText: "राधे राधे गोविन्द गोविन्द राधे । राधे राधे गोविन्द गोविन्द राधे ॥",
+                  mantraId: "radhe_radhe",
                 ),
               ],
             ),
