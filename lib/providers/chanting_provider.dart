@@ -6,6 +6,8 @@ import '../models/mantra.dart';
 class ChantingProvider with ChangeNotifier {
   Mantra? _currentMantra;
   
+ 
+
   // We now track a list of WORDS, not just characters
   List<String> _userSequence = []; 
   
@@ -44,11 +46,10 @@ class ChantingProvider with ChangeNotifier {
   }
 
   void reset() {
-    _chantCount = 0;
-    _userSequence = [];
-    _uniqueButtons.shuffle(); 
-    notifyListeners();
-  }
+  _chantCount = 0; // or whatever your variable is named
+  // clear any other variables if needed, e.g., currentWord = ""
+  notifyListeners();
+}
 
   void inputCharacter(String word) {
     if (_currentMantra == null) return;

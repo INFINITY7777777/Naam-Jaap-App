@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:confetti/confetti.dart';
 import 'dart:math';
 import '../providers/chanting_provider.dart';
+import 'package:int_project/database_service.dart';
 
 class ChantingScreen extends StatefulWidget {
   const ChantingScreen({super.key});
@@ -112,7 +113,8 @@ class _ChantingScreenState extends State<ChantingScreen> {
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(15),
                           boxShadow: [
-                            BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10)
+                            BoxShadow(color: 
+                            Colors.black.withOpacity(0.05), blurRadius: 10)
                           ],
                         ),
                         child: Column(
@@ -227,11 +229,11 @@ class _ChantingScreenState extends State<ChantingScreen> {
     );
   }
 
-  void _showCompletionDialog(BuildContext context, ChantingProvider provider) {
+  void _showCompletionDialog(BuildContext screenContext, ChantingProvider provider) {
     showDialog(
-      context: context,
+      context: screenContext,
       barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Column(
           children: [
@@ -246,10 +248,29 @@ class _ChantingScreenState extends State<ChantingScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () {
-              provider.reset();
-              Navigator.of(ctx).pop(); // Close Dialog
-              Navigator.of(context).pop(); // Go back to Home
+            onPressed: () async {
+              // 1. Close the popup dialog immediately
+              Navigator.of(dialogContext).pop();
+
+              try {
+                // 2. Reset the counter
+                provider.reset();
+
+                // 3. Attempt to save to database
+                await DatabaseService().updateProgress(
+                  mantrasToAdd: 108, 
+                  minutesToAdd: 10
+                );
+              } catch (e) {
+                print("Error saving data: $e");
+              } finally { 
+                // <--- FIXED: Used 'finally' instead of 'final'
+                
+                // 4. Force Redirect to Home (Runs no matter what)
+                if (screenContext.mounted) {
+                  Navigator.of(screenContext).pop();
+                }
+              }
             },
             child: const Text("Finish", style: TextStyle(color: Colors.deepOrange)),
           )
